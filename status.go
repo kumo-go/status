@@ -249,7 +249,7 @@ func (s Status) ToString(mode StatusToStringMode) string {
 		code = "UNKNOWN"
 	}
 
-	fmt.Fprintf(&b, "%s(%s:%d)", code, s.subType, s.subCode)
+	_, _ = fmt.Fprintf(&b, "%s(%s:%d)", code, s.subType, s.subCode)
 
 	if mode&StatusToStringWithPayload != 0 && s.payload != nil {
 		if s.payload.message != "" {
@@ -402,4 +402,89 @@ func (s *Status) ensurePayload() *statusPayload {
 	}
 
 	return s.payload
+}
+
+// IsCancelledError reports whether the status is CANCELLED.
+func (s Status) IsCancelledError() bool {
+	return s.code == StatusCodeCancelled
+}
+
+// IsUnknownError reports whether the status is UNKNOWN.
+func (s Status) IsUnknownError() bool {
+	return s.code == StatusCodeUnknown
+}
+
+// IsInvalidArgumentError reports whether the status is INVALID_ARGUMENT.
+func (s Status) IsInvalidArgumentError() bool {
+	return s.code == StatusCodeInvalidArgument
+}
+
+// IsDeadlineExceededError reports whether the status is DEADLINE_EXCEEDED.
+func (s Status) IsDeadlineExceededError() bool {
+	return s.code == StatusCodeDeadlineExceeded
+}
+
+// IsNotFoundError reports whether the status is NOT_FOUND.
+func (s Status) IsNotFoundError() bool {
+	return s.code == StatusCodeNotFound
+}
+
+// IsAlreadyExistsError reports whether the status is ALREADY_EXISTS.
+func (s Status) IsAlreadyExistsError() bool {
+	return s.code == StatusCodeAlreadyExists
+}
+
+// IsPermissionDeniedError reports whether the status is PERMISSION_DENIED.
+func (s Status) IsPermissionDeniedError() bool {
+	return s.code == StatusCodePermissionDenied
+}
+
+// IsResourceExhaustedError reports whether the status is RESOURCE_EXHAUSTED.
+func (s Status) IsResourceExhaustedError() bool {
+	return s.code == StatusCodeResourceExhausted
+}
+
+// IsFailedPreconditionError reports whether the status is FAILED_PRECONDITION.
+func (s Status) IsFailedPreconditionError() bool {
+	return s.code == StatusCodeFailedPrecondition
+}
+
+// IsAbortedError reports whether the status is ABORTED.
+func (s Status) IsAbortedError() bool {
+	return s.code == StatusCodeAborted
+}
+
+// IsOutOfRangeError reports whether the status is OUT_OF_RANGE.
+func (s Status) IsOutOfRangeError() bool {
+	return s.code == StatusCodeOutOfRange
+}
+
+// IsUnimplementedError reports whether the status is UNIMPLEMENTED.
+func (s Status) IsUnimplementedError() bool {
+	return s.code == StatusCodeUnimplemented
+}
+
+// IsInternalError reports whether the status is INTERNAL.
+func (s Status) IsInternalError() bool {
+	return s.code == StatusCodeInternal
+}
+
+// IsUnavailableError reports whether the status is UNAVAILABLE.
+func (s Status) IsUnavailableError() bool {
+	return s.code == StatusCodeUnavailable
+}
+
+// IsDataLossError reports whether the status is DATA_LOSS.
+func (s Status) IsDataLossError() bool {
+	return s.code == StatusCodeDataLoss
+}
+
+// IsUnauthenticatedError reports whether the status is UNAUTHENTICATED.
+func (s Status) IsUnauthenticatedError() bool {
+	return s.code == StatusCodeUnauthenticated
+}
+
+// IsError reports whether the status represents an error.
+func (s Status) IsError() bool {
+	return s.code != StatusCodeOK
 }

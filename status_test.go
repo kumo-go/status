@@ -567,3 +567,66 @@ func TestErrorFactories(t *testing.T) {
 		})
 	}
 }
+func TestStatusErrorPredicates(t *testing.T) {
+	tests := []struct {
+		name string
+		code StatusCode
+		fn   func(Status) bool
+	}{
+		{"Cancelled", StatusCodeCancelled, Status.IsCancelledError},
+		{"Unknown", StatusCodeUnknown, Status.IsUnknownError},
+		{"InvalidArgument", StatusCodeInvalidArgument, Status.IsInvalidArgumentError},
+		{"DeadlineExceeded", StatusCodeDeadlineExceeded, Status.IsDeadlineExceededError},
+		{"NotFound", StatusCodeNotFound, Status.IsNotFoundError},
+		{"AlreadyExists", StatusCodeAlreadyExists, Status.IsAlreadyExistsError},
+		{"PermissionDenied", StatusCodePermissionDenied, Status.IsPermissionDeniedError},
+		{"ResourceExhausted", StatusCodeResourceExhausted, Status.IsResourceExhaustedError},
+		{"FailedPrecondition", StatusCodeFailedPrecondition, Status.IsFailedPreconditionError},
+		{"Aborted", StatusCodeAborted, Status.IsAbortedError},
+		{"OutOfRange", StatusCodeOutOfRange, Status.IsOutOfRangeError},
+		{"Unimplemented", StatusCodeUnimplemented, Status.IsUnimplementedError},
+		{"Internal", StatusCodeInternal, Status.IsInternalError},
+		{"Unavailable", StatusCodeUnavailable, Status.IsUnavailableError},
+		{"DataLoss", StatusCodeDataLoss, Status.IsDataLossError},
+		{"Unauthenticated", StatusCodeUnauthenticated, Status.IsUnauthenticatedError},
+	}
+
+	codes := []StatusCode{
+		StatusCodeOK,
+		StatusCodeCancelled,
+		StatusCodeUnknown,
+		StatusCodeInvalidArgument,
+		StatusCodeDeadlineExceeded,
+		StatusCodeNotFound,
+		StatusCodeAlreadyExists,
+		StatusCodePermissionDenied,
+		StatusCodeResourceExhausted,
+		StatusCodeFailedPrecondition,
+		StatusCodeAborted,
+		StatusCodeOutOfRange,
+		StatusCodeUnimplemented,
+		StatusCodeInternal,
+		StatusCodeUnavailable,
+		StatusCodeDataLoss,
+		StatusCodeUnauthenticated,
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, code := range codes {
+				st := NewStatus(code, "")
+				want := code == tt.code
+
+				if got := tt.fn(st); got != want {
+					t.Errorf(
+						"%s(StatusCodeToString(%d)) = %v, want %v",
+						tt.name,
+						code,
+						got,
+						want,
+					)
+				}
+			}
+		})
+	}
+}

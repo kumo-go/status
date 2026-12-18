@@ -1,18 +1,19 @@
 # Status
 
-**Status** is a Go package in the Kumo Go Base Toolkit that provides structured status values and multi-status aggregation for consistent error handling.
+`status` is a Go package in the Kumo Go Base Toolkit for structured error handling and multi-operation result aggregation.
 
-It is designed for applications and libraries that need more than plain error strings: explicit status codes, sub-status information, optional diagnostic data, source locations, and structured handling of multiple operation results.
+It provides a value-oriented status model with canonical error codes, optional diagnostic information, and compatibility with Go's standard `error` interface.
 
 ## Features
 
-- **Structured status values** — represent success and failure with status codes, sub-types, and sub-codes.
+- **Canonical status codes** aligned with `google.rpc.Code`.
+- **Zero-value success** — a zero-value `Status` represents `OK`.
 - **Go error compatibility** — `Status` implements the standard `error` interface.
-- **Optional diagnostic data** — attach payload data, messages, and source locations.
-- **Multi-status aggregation** — collect results from multiple operations without losing successful entries.
-- **Indexed result access** — retrieve, update, and iterate over individual results.
-- **Standard error inspection** — expose aggregated failures through Go's `errors` package.
-- **Value-oriented API** — use status values without requiring callers to manage status object lifetimes.
+- **Error inspection** — methods for checking individual status codes and whether a status represents an error.
+- **Diagnostic information** — optional messages, sub-status codes, and source locations.
+- **Flexible formatting** — control which diagnostic information is included in formatted output.
+- **Multi-status aggregation** — collect and inspect results from multiple operations.
+- **Value-oriented API** — status values can be returned directly without requiring pointers.
 
 ## Installation
 
@@ -20,144 +21,255 @@ It is designed for applications and libraries that need more than plain error st
 go get github.com/kumo-go/status
 ```
 
-## Usage
+## Status
 
 ### Creating a Status
 
-A zero-value `Status` represents success. You can also create an explicit successful status with `OkStatus()`.
+Use `NewStatus` to create a status with a canonical code and an optional message.
 
 ```go
 package main
 
 import (
-	"fmt"
+    "fmt"
 
-	"github.com/kumo-go/status"
+    "github.com/kumo-go/status"
 )
 
 func main() {
-	ok := status.OkStatus()
-	err := status.InternalErrorf("operation failed")
+    st := status.NewStatus(
+        status.StatusCodeNotFound,
+        "resource not found",
+    )
 
-	fmt.Println(ok.Ok())  // true
-	fmt.Println(err.Ok()) // false
-
-	fmt.Println(err.Error())
+    fmt.Println(st.Error())
 }
 ```
 
-### Working with Status Information
-
-A `Status` provides access to its status code, sub-type, sub-code, and message.
+The package also provides predefined error constructors:
 
 ```go
-s := status.InternalErrorf("database operation failed")
-
-fmt.Println(s.Code())
-fmt.Println(s.SubType())
-fmt.Println(s.SubCode())
-fmt.Println(s.Message())
+st := status.NotFoundErrorf("resource %s not found", "user")
+st := status.InvalidArgumentErrorf("invalid argument: %s", "name")
+st := status.InternalErrorf("internal server error")
 ```
 
-`ToString` supports different output modes for controlling diagnostic information:
+Available constructors:
 
-- `StatusToStringNoExtraData`
-- `StatusToStringWithPayload`
-- `StatusToStringWithSourceLocation`
-- `StatusToStringWithEverything`
-- `StatusToStringDefault`
+- `CancelledErrorf`
+- `UnknownErrorf`
+- `InvalidArgumentErrorf`
+- `DeadlineExceededErrorf`
+- `NotFoundErrorf`
+- `AlreadyExistsErrorf`
+- `PermissionDeniedErrorf`
+- `ResourceExhaustedErrorf`
+- `FailedPreconditionErrorf`
+- `AbortedErrorf`
+- `OutOfRangeErrorf`
+- `UnimplementedErrorf`
+- `InternalErrorf`
+- `UnavailableErrorf`
+- `DataLossErrorf`
+- `UnauthenticatedErrorf`
 
-### Aggregating Multiple Results
-
-`MultiStatus` collects the results of multiple operations, including both successful and failed statuses.
-
-Successful entries are preserved. This is useful for batch processing where each result corresponds to a specific input or operation.
+Use `OkStatus()` to explicitly create a successful status. The zero value is also a valid successful status.
 
 ```go
-results := status.NewMultiStatus(
-	status.OkStatus(),
-	status.InternalErrorf("first operation failed"),
-	status.OkStatus(),
-	status.NotFoundErrorf("resource not found"),
-)
+var st status.Status
 
-if !results.Ok() {
-	fmt.Println(results.Error())
-	fmt.Println(results.ErrorIndices())
+if st.Ok() {
+    // Operation succeeded.
 }
 ```
 
-### Updating Results
+### Inspecting a Status
 
-Use `Update` to replace an existing result at a fixed index. This is useful when retrying individual operations without changing the result positions.
-
-```go
-results.Update(1, status.OkStatus())
-
-if results.Ok() {
-	fmt.Println("all operations succeeded")
-}
-```
-
-### Iterating Over Results
-
-Iterate over every result:
+A `Status` provides accessors for its canonical code and diagnostic information.
 
 ```go
-results.Range(func(index int, s status.Status) bool {
-	fmt.Printf("[%d] %s\n", index, s.ToString(status.StatusToStringDefault))
-	return true
-})
+st := status.NotFoundErrorf("user not found")
+
+code := st.Code()
+message := st.Message()
+subType := st.SubType()
+subCode := st.SubCode()
+locations := st.SourceLocations()
 ```
-
-Or iterate only over failed results:
-
-```go
-results.RangeErrors(func(index int, s status.Status) bool {
-	fmt.Printf("[%d] %s\n", index, s.Error())
-	return true
-})
-```
-
-### Integrating with Go Errors
-
-`MultiStatus.Err()` returns `nil` when all results are successful. Otherwise, it returns the aggregated error.
-
-```go
-if err := results.Err(); err != nil {
-	return err
-}
-```
-
-`MultiStatus` also implements `Unwrap() []error`, allowing standard error inspection with `errors.Is` and `errors.As`.
-
-## MultiStatus API
 
 | Method | Description |
 | --- | --- |
-| `NewMultiStatus` | Create an aggregate from statuses |
-| `Combine` | Combine multiple statuses |
-| `Append` | Append one status |
-| `AppendAll` | Append multiple statuses |
-| `AppendInto` | Append a status to a destination |
-| `Ok` | Report whether all statuses succeeded |
-| `Len` | Return the total number of statuses |
-| `FirstError` | Return the first failed status and its index |
-| `ErrorIndices` | Return the indices of all failed statuses |
-| `Get` | Retrieve a status by index |
-| `Statuses` | Return a copy of all statuses |
-| `Range` | Iterate over all statuses |
-| `RangeErrors` | Iterate over failed statuses |
-| `Update` | Replace a status at a fixed index |
-| `ToString` | Format all statuses |
-| `Error` | Implement the Go error interface |
-| `Unwrap` | Expose failed statuses as errors |
-| `Err` | Return `nil` for an all-success result |
+| `Ok()` | Reports whether the status is successful. |
+| `IsError()` | Reports whether the status represents an error. |
+| `Code()` | Returns the canonical status code. |
+| `Message()` | Returns the status message. |
+| `SubType()` | Returns the sub-status type. |
+| `SubCode()` | Returns the sub-status code. |
+| `SourceLocations()` | Returns a copy of recorded source locations. |
+
+### Checking Status Codes
+
+Use the status-specific methods to check individual error codes.
+
+```go
+st := status.NotFoundErrorf("user not found")
+
+if st.IsNotFoundError() {
+    // Handle the not-found condition.
+}
+
+if st.IsError() {
+    // Handle an unsuccessful status.
+}
+```
+
+Available status inspection methods:
+
+- `IsCancelledError()`
+- `IsUnknownError()`
+- `IsInvalidArgumentError()`
+- `IsDeadlineExceededError()`
+- `IsNotFoundError()`
+- `IsAlreadyExistsError()`
+- `IsPermissionDeniedError()`
+- `IsResourceExhaustedError()`
+- `IsFailedPreconditionError()`
+- `IsAbortedError()`
+- `IsOutOfRangeError()`
+- `IsUnimplementedError()`
+- `IsInternalError()`
+- `IsUnavailableError()`
+- `IsDataLossError()`
+- `IsUnauthenticatedError()`
+
+`IsError()` checks whether the canonical code is anything other than `StatusCodeOK`. The individual inspection methods check for an exact status code.
+
+### Formatting
+
+`Status` implements the standard `error` interface through `Error()`.
+
+```go
+st := status.NotFoundErrorf("user not found")
+
+fmt.Println(st.Error())
+fmt.Println(st.ToString(status.StatusToStringWithEverything))
+```
+
+`ToString` accepts a `StatusToStringMode` to control additional diagnostic information.
+
+| Mode | Description |
+| --- | --- |
+| `StatusToStringNoExtraData` | Excludes additional information. |
+| `StatusToStringWithPayload` | Includes payload information. |
+| `StatusToStringWithSourceLocation` | Includes source locations. |
+| `StatusToStringWithEverything` | Includes all additional information. |
+| `StatusToStringDefault` | Uses the default formatting mode. |
+
+The default mode includes payload information.
+
+### Source Locations
+
+Source locations can be attached to a non-OK status to help identify where an error originated.
+
+```go
+st := status.NotFoundErrorf("user not found")
+st.AddSourceLocation(0)
+```
+
+Alternatively, use `WithSourceLocation`:
+
+```go
+st := status.NotFoundErrorf("user not found").WithSourceLocation(0)
+```
+
+Retrieve recorded locations with:
+
+```go
+locations := st.SourceLocations()
+```
+
+`CallerSourceLocation` is also available for capturing a caller's source location directly.
+
+## MultiStatus
+
+`MultiStatus` aggregates multiple `Status` values into a single result.
+
+It is useful when an operation consists of multiple independent tasks and the caller needs to inspect their individual results.
+
+### Creating and Combining
+
+```go
+ms := status.NewMultiStatus()
+
+ms.Append(status.OkStatus())
+ms.Append(status.NotFoundErrorf("user not found"))
+ms.Append(status.InvalidArgumentErrorf("invalid input"))
+```
+
+Statuses can also be combined or appended in batches.
+
+```go
+ms.Combine(other)
+ms.AppendAll(statuses)
+```
+
+### Inspecting Results
+
+```go
+if !ms.Ok() {
+    fmt.Println(ms.Error())
+}
+
+first := ms.FirstError()
+indices := ms.ErrorIndices()
+```
+
+Use indexed access or iteration to inspect individual results.
+
+```go
+for i := 0; i < ms.Len(); i++ {
+    st := ms.Get(i)
+    if !st.Ok() {
+        fmt.Printf("operation %d failed: %s\n", i, st.Error())
+    }
+}
+```
+
+`Range` iterates over all statuses, while `RangeErrors` iterates only over failed statuses.
+
+### Go Error Compatibility
+
+`MultiStatus` supports standard Go error inspection through `Unwrap() []error` and provides `Err()` for obtaining an error result.
+
+```go
+if err := ms.Err(); err != nil {
+    // Handle aggregated errors.
+}
+```
+
+### MultiStatus API
+
+| Method | Description |
+| --- | --- |
+| `NewMultiStatus()` | Creates an empty aggregation. |
+| `Combine()` | Combines another `MultiStatus`. |
+| `Append()` | Appends one status. |
+| `AppendAll()` | Appends multiple statuses. |
+| `AppendInto()` | Appends the aggregation into another aggregation. |
+| `Ok()` | Reports whether all statuses are successful. |
+| `Len()` | Returns the number of statuses. |
+| `FirstError()` | Returns the first failed status. |
+| `ErrorIndices()` | Returns indices of failed statuses. |
+| `Get()` | Retrieves a status by index. |
+| `Statuses()` | Returns the aggregated statuses. |
+| `Range()` | Iterates over all statuses. |
+| `RangeErrors()` | Iterates over failed statuses. |
+| `Update()` | Updates a status at an index. |
+| `ToString()` | Returns the formatted aggregation. |
+| `Error()` | Implements the Go `error` interface. |
+| `Unwrap()` | Exposes underlying errors for standard error inspection. |
+| `Err()` | Returns an error result when the aggregation contains failures. |
 
 ## License
 
-Copyright (C) 2026 Kumo inc. and its affiliates.
-
-Licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-
-See the [LICENSE](LICENSE) file for details.
+This project is licensed under the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0).
