@@ -206,6 +206,32 @@ func NewStatus(code StatusCode, message string) Status {
 	return s
 }
 
+// Wrap creates a non-OK status with an underlying cause.
+//
+// It panics if code is StatusCodeOK, an undefined status code,
+// or cause is nil.
+func Wrap(code StatusCode, message string, cause error) Status {
+	if code == StatusCodeOK || StatusCodeToString(code) == "" {
+		panic("status: Wrap requires a valid non-OK status code")
+	}
+
+	if cause == nil {
+		panic("status: Wrap requires a non-nil cause")
+	}
+
+	s := NewStatus(code, message)
+	s.ensurePayload().cause = cause
+	return s
+}
+
+// Unwrap returns the underlying cause, if any.
+func (s Status) Unwrap() error {
+	if s.payload == nil {
+		return nil
+	}
+	return s.payload.cause
+}
+
 // OK reports whether the status represents success.
 func (s Status) Ok() bool {
 	return s.code == StatusCodeOK
@@ -390,6 +416,86 @@ func DataLossErrorf(format string, args ...any) Status {
 // UnauthenticatedErrorf returns an UNAUTHENTICATED status.
 func UnauthenticatedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeUnauthenticated, fmt.Sprintf(format, args...))
+}
+
+// CancelledWrap creates a Cancelled status wrapping cause.
+func CancelledWrap(message string, cause error) Status {
+	return Wrap(StatusCodeCancelled, message, cause)
+}
+
+// UnknownWrap creates a Unknown status wrapping cause.
+func UnknownWrap(message string, cause error) Status {
+	return Wrap(StatusCodeUnknown, message, cause)
+}
+
+// InvalidArgumentWrap creates a InvalidArgument status wrapping cause.
+func InvalidArgumentWrap(message string, cause error) Status {
+	return Wrap(StatusCodeInvalidArgument, message, cause)
+}
+
+// DeadlineExceededWrap creates a DeadlineExceeded status wrapping cause.
+func DeadlineExceededWrap(message string, cause error) Status {
+	return Wrap(StatusCodeDeadlineExceeded, message, cause)
+}
+
+// NotFoundWrap creates a NotFound status wrapping cause.
+func NotFoundWrap(message string, cause error) Status {
+	return Wrap(StatusCodeNotFound, message, cause)
+}
+
+// AlreadyExistsWrap creates a AlreadyExists status wrapping cause.
+func AlreadyExistsWrap(message string, cause error) Status {
+	return Wrap(StatusCodeAlreadyExists, message, cause)
+}
+
+// PermissionDeniedWrap creates a PermissionDenied status wrapping cause.
+func PermissionDeniedWrap(message string, cause error) Status {
+	return Wrap(StatusCodePermissionDenied, message, cause)
+}
+
+// ResourceExhaustedWrap creates a ResourceExhausted status wrapping cause.
+func ResourceExhaustedWrap(message string, cause error) Status {
+	return Wrap(StatusCodeResourceExhausted, message, cause)
+}
+
+// FailedPreconditionWrap creates a FailedPrecondition status wrapping cause.
+func FailedPreconditionWrap(message string, cause error) Status {
+	return Wrap(StatusCodeFailedPrecondition, message, cause)
+}
+
+// AbortedWrap creates a Aborted status wrapping cause.
+func AbortedWrap(message string, cause error) Status {
+	return Wrap(StatusCodeAborted, message, cause)
+}
+
+// OutOfRangeWrap creates a OutOfRange status wrapping cause.
+func OutOfRangeWrap(message string, cause error) Status {
+	return Wrap(StatusCodeOutOfRange, message, cause)
+}
+
+// UnimplementedWrap creates a Unimplemented status wrapping cause.
+func UnimplementedWrap(message string, cause error) Status {
+	return Wrap(StatusCodeUnimplemented, message, cause)
+}
+
+// InternalWrap creates a Internal status wrapping cause.
+func InternalWrap(message string, cause error) Status {
+	return Wrap(StatusCodeInternal, message, cause)
+}
+
+// UnavailableWrap creates a Unavailable status wrapping cause.
+func UnavailableWrap(message string, cause error) Status {
+	return Wrap(StatusCodeUnavailable, message, cause)
+}
+
+// DataLossWrap creates a DataLoss status wrapping cause.
+func DataLossWrap(message string, cause error) Status {
+	return Wrap(StatusCodeDataLoss, message, cause)
+}
+
+// UnauthenticatedWrap creates a Unauthenticated status wrapping cause.
+func UnauthenticatedWrap(message string, cause error) Status {
+	return Wrap(StatusCodeUnauthenticated, message, cause)
 }
 
 // ensurePayload returns an independently owned payload.

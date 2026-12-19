@@ -30,6 +30,7 @@ type statusPayload struct {
 	payloads        map[string][]byte
 	sourceLocations []SourceLocation
 	message         string
+	cause           error
 }
 
 // clone creates an independent deep copy of the status payload.
@@ -40,6 +41,7 @@ func (p *statusPayload) clone() *statusPayload {
 
 	cloned := &statusPayload{
 		message: p.message,
+		cause:   p.cause,
 	}
 
 	if len(p.payloads) > 0 {

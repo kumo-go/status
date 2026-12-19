@@ -8,7 +8,7 @@ It provides a value-oriented status model with canonical error codes, optional d
 
 - **Canonical status codes** aligned with `google.rpc.Code`.
 - **Zero-value success** — a zero-value `Status` represents `OK`.
-- **Go error compatibility** — `Status` implements the standard `error` interface.
+- **Go error compatibility** — `Status` implements `error` and `Unwrap`, preserving causes for `errors.Is` and `errors.As`.
 - **Error inspection** — methods for checking individual status codes and whether a status represents an error.
 - **Diagnostic information** — optional messages, sub-status codes, and source locations.
 - **Flexible formatting** — control which diagnostic information is included in formatted output.
@@ -26,6 +26,11 @@ go get github.com/kumo-go/status
 ### Creating a Status
 
 Use `NewStatus` to create a status with a canonical code and an optional message.
+
+Use `Wrap` when an operation has both a contextual status and an underlying
+Go error. The code must be a defined, non-OK status code, and the cause
+must be non-nil. Invalid arguments panic. The `*Wrap` factory functions
+provide shortcuts for each canonical error code.
 
 ```go
 package main
